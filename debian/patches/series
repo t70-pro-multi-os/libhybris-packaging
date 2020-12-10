@@ -3,3 +3,4 @@
 0003-Add-error-handling-to-hardware-library.patch
 0004-hybris-gralloc-allow-hybris_gralloc_initialize-to-be.patch
 0005-egl-add-support-for-glvnd-squashed.patch
+0006-hooks-hook-__cxa_atexit-ourself-to-prevent-segfault-.patch
