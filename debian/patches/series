@@ -2,3 +2,4 @@
 0002-Fix-gralloc-wrapper-include-file-installation.patch
 0003-Add-error-handling-to-hardware-library.patch
 0004-hybris-gralloc-allow-hybris_gralloc_initialize-to-be.patch
+0005-egl-add-support-for-glvnd-squashed.patch
