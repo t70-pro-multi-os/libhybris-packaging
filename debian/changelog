@@ -1,4 +1,4 @@
-libhybris (0.1.0+git20201020+8883e9a-0ubports20.04.1) UNRELEASED; urgency=medium
+libhybris (0.1.0+git20201020+8883e9a-0ubports20.04.1) focal; urgency=medium
 
   * Switch to '3.0 (quilt)' package format.
   * Reset the versioning scheme. This fixes our mistake of incrementing
@@ -7,8 +7,16 @@ libhybris (0.1.0+git20201020+8883e9a-0ubports20.04.1) UNRELEASED; urgency=medium
     we do this in Focal port, and Ubuntu Touch uses system-image system
     anyway. We could've used epoch number, but I prefer not to touch
     that in case libhybris ever actually get into the Debian proper.
+  * Get split packaging goodies from Debian QtBase repo, thanks!
+  * Modernize & simplify debian packaging
+  * d/patches: import patches that are present in xenial_-_android9 branch
+  * d/patches: import libglvnd patch
+  * d/control: recommends binutils for libhybris-utils.
+  * Fix the crash at exit for some program
+    - 0006-hooks-hook-__cxa_atexit-ourself-to-prevent-segfault-.patch
+  * Add upstream upgrade automation
 
- -- Ratchanan Srirattanamet <ratchanan@ubports.com>  Thu, 10 Dec 2020 23:23:15 +0700
+ -- Ratchanan Srirattanamet <ratchanan@ubports.com>  Mon, 14 Dec 2020 22:11:49 +0700
 
 libhybris (0.1.3+ubports3) xenial; urgency=medium
 
