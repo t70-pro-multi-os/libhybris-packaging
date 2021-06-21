@@ -26,7 +26,7 @@ index 700686f..c8f472d 100644
  if WANT_TRACE
  libgralloc_la_CFLAGS += -DDEBUG
 diff --git a/hybris/gralloc/gralloc.c b/hybris/gralloc/gralloc.c
-index 769b806..3e62441 100644
+index 6dfd075..0adb0d1 100644
 --- a/hybris/gralloc/gralloc.c
 +++ b/hybris/gralloc/gralloc.c
 @@ -24,6 +24,7 @@
@@ -48,5 +48,5 @@ index 769b806..3e62441 100644
  }
  
 -- 
-2.25.1
+2.31.1
 

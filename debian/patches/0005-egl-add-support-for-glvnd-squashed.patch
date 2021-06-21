@@ -36,8 +36,8 @@ Last-Update: 2020-12-10
  hybris/include/EGL/eglext.h                   | 1638 ++++++--
  hybris/include/EGL/eglplatform.h              |   93 +-
  hybris/include/KHR/khrplatform.h              |   51 +-
- hybris/tests/Makefile.am                      |   46 +-
- 26 files changed, 9671 insertions(+), 847 deletions(-)
+ hybris/tests/Makefile.am                      |   45 +-
+ 26 files changed, 9670 insertions(+), 847 deletions(-)
  create mode 100644 hybris/egl/glvnd/.gitignore
  create mode 100644 hybris/egl/glvnd/10_libhybris.json.in
  create mode 100644 hybris/egl/glvnd/egldispatchstubs.c
@@ -66,7 +66,7 @@ index ac54812..e81dfaa 100644
  hybris/egl/platforms/common/wayland-android-client-protocol.h
  hybris/egl/platforms/common/wayland-android-protocol.c
 diff --git a/hybris/configure.ac b/hybris/configure.ac
-index 0c8596f..d286126 100644
+index ebb8ffa..8f6ac3a 100644
 --- a/hybris/configure.ac
 +++ b/hybris/configure.ac
 @@ -96,6 +96,24 @@ AC_ARG_ENABLE(wayland,
@@ -94,8 +94,8 @@ index 0c8596f..d286126 100644
  AC_ARG_ENABLE(wayland_serverside_buffers,
    [  --enable-wayland_serverside_buffers            Enable serverside buffer allocation for wayland (default=enabled)],
    [wayland_serverside_buffers=$enableval],
-@@ -279,6 +297,7 @@ AC_CONFIG_FILES([
- 	common/o/Makefile
+@@ -281,6 +299,7 @@ AC_CONFIG_FILES([
+ 	common/q/Makefile
  	egl/egl.pc
  	egl/Makefile
 +	egl/glvnd/10_libhybris.json
@@ -219,7 +219,7 @@ index de779b9..4e99299 100644
  eglincludedir = $(includedir)/EGL
  eglinclude_HEADERS = \
 diff --git a/hybris/egl/egl.c b/hybris/egl/egl.c
-index c80af0b..06372f6 100644
+index 628ce65..8b92b01 100644
 --- a/hybris/egl/egl.c
 +++ b/hybris/egl/egl.c
 @@ -33,6 +33,7 @@
@@ -11142,12 +11142,12 @@ index 4479539..dd22d92 100644
  #if KHRONOS_SUPPORT_FLOAT
  /*
 diff --git a/hybris/tests/Makefile.am b/hybris/tests/Makefile.am
-index 77b3c01..7986976 100644
+index ccad0cc..b168651 100644
 --- a/hybris/tests/Makefile.am
 +++ b/hybris/tests/Makefile.am
-@@ -18,6 +18,16 @@ bin_PROGRAMS = \
- 	test_hwcomposer \
- 	test_nfc
+@@ -19,6 +19,15 @@ bin_PROGRAMS = \
+ 	test_nfc \
+ 	test_dlopen
  
 +# When enabling glvnd support, we no longer build linkable libEGL,
 +# thus, we link with the system version.
@@ -11158,11 +11158,10 @@ index 77b3c01..7986976 100644
 +libegl = $(top_builddir)/egl/libEGL.la
 +libglesv2 = $(top_builddir)/glesv2/libGLESv2.la
 +endif
-+
- test_audio_SOURCES = test_audio.c
- test_audio_CFLAGS = \
- 	-I$(top_srcdir)/include \
-@@ -55,7 +65,7 @@ test_egl_CFLAGS += -DLIBHYBRIS_WANTS_MESA_X11_HEADERS
+ 
+ test_dlopen_SOURCES = test_dlopen.c
+ test_dlopen_CFLAGS = \
+@@ -66,7 +75,7 @@ test_egl_CFLAGS += -DLIBHYBRIS_WANTS_MESA_X11_HEADERS
  endif
  test_egl_LDADD = \
  	$(top_builddir)/common/libhybris-common.la \
@@ -11171,7 +11170,7 @@ index 77b3c01..7986976 100644
  
  test_egl_configs_SOURCES = test_egl_configs.c
  test_egl_configs_CFLAGS = \
-@@ -63,7 +73,7 @@ test_egl_configs_CFLAGS = \
+@@ -74,7 +83,7 @@ test_egl_configs_CFLAGS = \
  	$(ANDROID_HEADERS_CFLAGS)
  test_egl_configs_LDADD = \
  	$(top_builddir)/common/libhybris-common.la \
@@ -11180,7 +11179,7 @@ index 77b3c01..7986976 100644
  
  test_glesv2_SOURCES = test_glesv2.cpp test_common.cpp
  test_glesv2_CXXFLAGS = \
-@@ -83,8 +93,8 @@ test_glesv2_LDADD = \
+@@ -94,8 +103,8 @@ test_glesv2_LDADD = \
  	$(top_builddir)/common/libhybris-common.la \
  	$(top_builddir)/egl/platforms/hwcomposer/libhybris-hwcomposerwindow.la \
  	$(top_builddir)/egl/platforms/common/libhybris-eglplatformcommon.la \
@@ -11191,7 +11190,7 @@ index 77b3c01..7986976 100644
  	$(top_builddir)/hardware/libhardware.la \
  	$(top_builddir)/libsync/libsync.la
  if HAS_HWCOMPOSER2_HEADERS
-@@ -115,8 +125,8 @@ test_glesv3_LDADD = \
+@@ -126,8 +135,8 @@ test_glesv3_LDADD = \
  	$(top_builddir)/common/libhybris-common.la \
  	$(top_builddir)/egl/platforms/hwcomposer/libhybris-hwcomposerwindow.la \
  	$(top_builddir)/egl/platforms/common/libhybris-eglplatformcommon.la \
@@ -11202,7 +11201,7 @@ index 77b3c01..7986976 100644
  	$(top_builddir)/hardware/libhardware.la \
  	$(top_builddir)/libsync/libsync.la
  if HAS_HWCOMPOSER2_HEADERS
-@@ -146,8 +156,8 @@ test_hwcomposer_LDADD = \
+@@ -157,8 +166,8 @@ test_hwcomposer_LDADD = \
  	-lm \
  	$(top_builddir)/common/libhybris-common.la \
  	$(top_builddir)/egl/platforms/common/libhybris-eglplatformcommon.la \
@@ -11213,7 +11212,7 @@ index 77b3c01..7986976 100644
  	$(top_builddir)/hardware/libhardware.la
  
  if HAS_HWCOMPOSER2_HEADERS
-@@ -204,8 +214,8 @@ test_sf_CXXFLAGS = \
+@@ -215,8 +224,8 @@ test_sf_CXXFLAGS = \
  	$(ANDROID_HEADERS_CFLAGS)
  test_sf_LDADD = \
  	$(top_builddir)/common/libhybris-common.la \
@@ -11224,7 +11223,7 @@ index 77b3c01..7986976 100644
  	$(top_builddir)/sf/libsf.la
  
  test_input_SOURCES = test_input.c
-@@ -235,8 +245,8 @@ endif
+@@ -246,8 +255,8 @@ endif
  if WANT_WAYLAND_EGL
  test_camera_LDADD = \
  	$(top_builddir)/common/libhybris-common.la \
@@ -11235,7 +11234,7 @@ index 77b3c01..7986976 100644
  	$(top_builddir)/camera/libcamera.la \
  	$(top_builddir)/input/libis.la \
  	$(top_builddir)/egl/platforms/common/libwayland-egl.la \
-@@ -244,8 +254,8 @@ test_camera_LDADD = \
+@@ -255,8 +264,8 @@ test_camera_LDADD = \
  else
  test_camera_LDADD = \
  	$(top_builddir)/common/libhybris-common.la \
@@ -11246,7 +11245,7 @@ index 77b3c01..7986976 100644
  	$(top_builddir)/camera/libcamera.la \
  	$(top_builddir)/input/libis.la \
  	$(WAYLAND_EGL_LIBS)
-@@ -266,8 +276,8 @@ test_media_CXXFLAGS += \
+@@ -277,8 +286,8 @@ test_media_CXXFLAGS += \
  endif
  test_media_LDADD = \
  	$(top_builddir)/common/libhybris-common.la \
@@ -11257,7 +11256,7 @@ index 77b3c01..7986976 100644
  	$(top_builddir)/media/libmedia.la \
  	$(top_builddir)/sf/libsf.la
  
-@@ -285,8 +295,8 @@ test_recorder_CXXFLAGS += \
+@@ -296,8 +305,8 @@ test_recorder_CXXFLAGS += \
  endif
  test_recorder_LDADD = \
  	$(top_builddir)/common/libhybris-common.la \
@@ -11269,5 +11268,5 @@ index 77b3c01..7986976 100644
  	$(top_builddir)/camera/libcamera.la \
  	$(top_builddir)/input/libis.la \
 -- 
-2.25.1
+2.31.1
 

@@ -30,7 +30,7 @@ Last-Update: 2020-12-10
  create mode 100644 hybris/common/hooks/atexit.h
 
 diff --git a/hybris/common/Makefile.am b/hybris/common/Makefile.am
-index 05139f2..c645520 100644
+index 72ebbea..4d8bd19 100644
 --- a/hybris/common/Makefile.am
 +++ b/hybris/common/Makefile.am
 @@ -1,5 +1,7 @@
@@ -41,7 +41,7 @@ index 05139f2..c645520 100644
  
  SUBDIRS =
  
-@@ -43,6 +45,9 @@ libhybris_common_la_SOURCES += \
+@@ -49,6 +51,9 @@ libhybris_common_la_SOURCES += \
  	wrapper_code_generic_arm.c
  endif
  
@@ -51,7 +51,7 @@ index 05139f2..c645520 100644
  libhybris_common_la_CPPFLAGS = \
  	-I$(top_srcdir)/include \
  	$(ANDROID_HEADERS_CFLAGS) \
-@@ -100,3 +105,10 @@ libhybris_common_la_LDFLAGS = \
+@@ -101,3 +106,10 @@ libhybris_common_la_LDFLAGS = \
  	-lstdc++ \
  	-lpthread \
  	-version-info "$(LT_CURRENT)":"$(LT_REVISION)":"$(LT_AGE)"
@@ -63,7 +63,7 @@ index 05139f2..c645520 100644
 +	$(libhybris_common_la_CXXFLAGS) \
 +	-fvisibility=hidden
 diff --git a/hybris/common/hooks.c b/hybris/common/hooks.c
-index d681d27..078ab90 100644
+index 0df177a..9e0ecbd 100644
 --- a/hybris/common/hooks.c
 +++ b/hybris/common/hooks.c
 @@ -22,6 +22,7 @@
@@ -74,7 +74,7 @@ index d681d27..078ab90 100644
  
  #include <stdio.h>
  #include <stdarg.h>
-@@ -2163,8 +2164,6 @@ int _hybris_hook_clearenv(void)
+@@ -2188,8 +2189,6 @@ int _hybris_hook_clearenv(void)
      return clearenv();
  }
  
@@ -83,7 +83,7 @@ index d681d27..078ab90 100644
  extern int __cxa_thread_atexit(void (*dtor)(void *), void *obj,
                                 void *dso_symbol);
  
-@@ -3015,8 +3014,8 @@ static struct _hook hooks_common[] = {
+@@ -3051,8 +3050,8 @@ static struct _hook hooks_common[] = {
      /* grp.h */
      HOOK_DIRECT_NO_DEBUG(getgrgid),
      /* C++ ABI */
@@ -247,5 +247,5 @@ index 0000000..beba7b7
 +
 +#endif
 -- 
-2.25.1
+2.31.1
 
