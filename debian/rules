@@ -24,7 +24,7 @@ get-packaged-orig-source:
 		| gzip >../$(DEB_SOURCE)_$(DEB_VERSION_UPSTREAM).orig.tar.gz
 	rm -rf $(DEB_SOURCE)-$(DEB_VERSION_UPSTREAM)
 
-ANDROID_HEADERS_PATH = /usr/include/android-28
+ANDROID_HEADERS_PATH = /usr/include/android-29
 DEFAULT_CONFIGURATION = \
 	--enable-wayland \
 	--enable-glvnd \
