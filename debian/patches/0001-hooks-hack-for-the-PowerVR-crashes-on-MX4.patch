@@ -19,19 +19,19 @@ Last-Update: 2020-12-10
  1 file changed, 25 insertions(+), 1 deletion(-)
 
 diff --git a/hybris/common/hooks.c b/hybris/common/hooks.c
-index d681d27..1949117 100644
+index a35fe44..0df177a 100644
 --- a/hybris/common/hooks.c
 +++ b/hybris/common/hooks.c
-@@ -125,6 +125,8 @@ bool (*_android_init_anonymous_namespace)(const char* shared_libs_sonames,
- void (*_android_dlwarning)(void* obj, void (*f)(void*, const char*)) = NULL;
- void *(*_android_get_exported_namespace)(const char* name) = NULL;
+@@ -129,6 +129,8 @@ void *(*_android_get_exported_namespace)(const char* name) = NULL;
+ void * (*_android_shared_globals)() = NULL;
+ #endif
  
 +static int use_vsnprintf_blacklist = 0;
 +
  /* TODO:
  *  - Check if the int arguments at attr_set/get match the ones at Android
  *  - Check how to deal with memory leaks (specially with static initializers)
-@@ -1468,6 +1470,25 @@ static FILE *_get_actual_fp(FILE *fp)
+@@ -1472,6 +1474,25 @@ static FILE *_get_actual_fp(FILE *fp)
      return fp;
  }
  
@@ -57,7 +57,7 @@ index d681d27..1949117 100644
  static void _hybris_hook_clearerr(FILE *fp)
  {
      TRACE_HOOK("fp %p", fp);
-@@ -2900,7 +2921,7 @@ static struct _hook hooks_common[] = {
+@@ -2911,7 +2932,7 @@ static struct _hook hooks_common[] = {
      HOOK_DIRECT_NO_DEBUG(vasprintf),
      HOOK_DIRECT_NO_DEBUG(snprintf),
      HOOK_DIRECT_NO_DEBUG(vsprintf),
@@ -66,7 +66,7 @@ index d681d27..1949117 100644
      HOOK_INDIRECT(clearerr),
      HOOK_INDIRECT(fclose),
      HOOK_INDIRECT(feof),
-@@ -3205,6 +3226,9 @@ static int get_android_sdk_version()
+@@ -3225,6 +3246,9 @@ static int get_android_sdk_version()
              strcmp(device_name, "cooler") == 0 ||
              strcmp(device_name, "turbo") == 0)
              sdk_version = 19;
@@ -77,5 +77,5 @@ index d681d27..1949117 100644
  #endif
  
 -- 
-2.25.1
+2.31.1
 
