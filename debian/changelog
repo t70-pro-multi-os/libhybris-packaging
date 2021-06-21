@@ -1,3 +1,11 @@
+libhybris (0.1.0+git20210227+9d2860a-0ubports20.04.1) focal; urgency=medium
+
+  * New upstream git snapshot
+  * d/control & d/rules: compile with android-29 headers for Q linker
+  * d/patches: import patches that are present in xenial_-_android9 branch
+
+ -- NotKit <thekit@disroot.org>  Fri, 18 Jun 2021 22:16:08 +0300
+
 libhybris (0.1.0+git20201020+8883e9a-0ubports20.04.1) focal; urgency=medium
 
   * Switch to '3.0 (quilt)' package format.
