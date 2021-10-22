@@ -1,3 +1,9 @@
+libhybris (0.1.0+git20211022+ff0303b-0ubports20.04.1) UNRELEASED; urgency=medium
+
+  * New upstream git snapshot
+
+ -- Ratchanan Srirattanamet <ratchanan@ubports.com>  Fri, 22 Oct 2021 22:41:42 +0700
+
 libhybris (0.1.0+git20210227+9d2860a-0ubports20.04.1) focal; urgency=medium
 
   * New upstream git snapshot
