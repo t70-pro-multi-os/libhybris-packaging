@@ -2,9 +2,7 @@
 0002-Fix-gralloc-wrapper-include-file-installation.patch
 0003-Add-error-handling-to-hardware-library.patch
 0004-hybris-gralloc-allow-hybris_gralloc_initialize-to-be.patch
-0005-egl-add-support-for-glvnd-squashed.patch
 0006-hooks-hook-__cxa_atexit-ourself-to-prevent-segfault-.patch
-0007-hooks-hook-fseeko64-and-ftello64-since-they-operate-.patch
 0008-q-allow-to-set-VNDK-version-with-HYBRIS_VNDK_VERSION.patch
 0009-q-add-runtime-APEX-directory-to-default-LD-paths.patch
 0010-hooks-use-o-linker-on-Android-9.patch

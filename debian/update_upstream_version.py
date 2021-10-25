@@ -31,7 +31,7 @@ PACKAGE_NAME = 'libhybris'
 GITHUB_UPSTREAM_PROJECT = 'libhybris/libhybris'
 GITHUB_UPSTREAM_BRANCH = 'master'
 DCH_UPSTREAM_VERSION_TEMPLATE = '0.1.0+git{gitdate}+{githash}'
-DCH_DEBIAN_REVISION_TEMPLATE = '0ubports20.04.1'
+DCH_DEBIAN_REVISION_TEMPLATE = '0ubports1'
 
 import argparse
 import os

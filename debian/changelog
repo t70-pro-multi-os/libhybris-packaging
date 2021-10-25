@@ -1,3 +1,17 @@
+libhybris (0.1.0+git20211022+ff0303b-0ubports1) focal; urgency=medium
+
+  * New upstream git snapshot
+  * debian/patches: remove the glvnd patch
+    - 0005-egl-add-support-for-glvnd-squashed.patch: removed, applied
+      upstream
+  * debian/patches: remove the file hooks patch
+    - 0007-hooks-hook-fseeko64-and-ftello64-since-they-operate-.patch:
+    removed, obsolete by an upstream commit.
+  * debian/copyright{,.in}: update the copyright information to reflect
+    the current situation.
+
+ -- Ratchanan Srirattanamet <ratchanan@ubports.com>  Fri, 22 Oct 2021 23:04:28 +0700
+
 libhybris (0.1.0+git20210227+9d2860a-0ubports20.04.1) focal; urgency=medium
 
   * New upstream git snapshot
