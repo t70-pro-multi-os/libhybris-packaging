@@ -1,0 +1,22 @@
+Description: egl: don't crash if eglGetProcAddress is not available
+ In case Android environment is not available but libhybris's EGL is
+ loaded via libglvnd, it should gracefully fail instead of segfault.
+ This time, don't crash when libhybris is unable to find
+ eglGetProcAddress; just return NULL instead. libglvnd will understand.
+Author: Ratchanan Srirattanamet <ratchanan@ubports.com>
+Origin: vendor
+Forwarded: https://github.com/libhybris/libhybris/pull/504
+Last-Update: 2022-03-22
+---
+This patch header follows DEP-3: http://dep.debian.net/deps/dep3/
+--- a/hybris/egl/egl.c
++++ b/hybris/egl/egl.c
+@@ -609,7 +609,7 @@
+ 		ret = ws_eglGetProcAddress(procname);
+ 	}
+ 
+-	if (ret == NULL) {
++	if (ret == NULL && _eglGetProcAddress != NULL) {
+ 		ret = (*_eglGetProcAddress)(procname);
+ 	}
+ 

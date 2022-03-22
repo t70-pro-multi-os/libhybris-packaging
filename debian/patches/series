@@ -6,3 +6,4 @@
 0008-q-allow-to-set-VNDK-version-with-HYBRIS_VNDK_VERSION.patch
 0009-q-add-runtime-APEX-directory-to-default-LD-paths.patch
 0010-hooks-use-o-linker-on-Android-9.patch
+0011-egl-don-t-crash-if-eglGetProcAddress-not-available.patch
