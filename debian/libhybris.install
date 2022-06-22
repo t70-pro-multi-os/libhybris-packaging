@@ -1,4 +1,4 @@
-usr/lib/*/libhybris-eglplatformcommon.so.*
+usr/lib/*/libhybris-*platformcommon.so.*
 usr/lib/*/libhybris-hwcomposerwindow.so.*
 usr/lib/*/libgralloc.so.*
 usr/lib/*/libhwc2.so.*

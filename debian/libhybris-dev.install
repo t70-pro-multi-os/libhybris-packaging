@@ -1,4 +1,4 @@
-usr/lib/*/libhybris-eglplatformcommon.so
+usr/lib/*/libhybris-*platformcommon.so
 usr/lib/*/libhybris-hwcomposerwindow.so
 usr/lib/*/libcamera.so
 usr/lib/*/libgralloc.so
@@ -25,10 +25,9 @@ usr/include/hybris/input
 usr/include/hybris/camera
 usr/include/hybris/gralloc
 usr/include/hybris/hwc2
-usr/include/hybris/eglplatformcommon
+usr/include/hybris/*platformcommon
 usr/include/hybris/surface_flinger
 usr/include/hybris/ui
-usr/include/hybris/eglplatformcommon
 usr/include/hybris/hwcomposerwindow
 usr/include/hybris/dlfcn
 usr/include/hybris/common

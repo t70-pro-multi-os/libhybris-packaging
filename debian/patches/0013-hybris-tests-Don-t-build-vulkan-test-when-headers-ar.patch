@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Darrel=20Gri=C3=ABt?= <dgriet@gmail.com>
+Date: Sat, 11 Jun 2022 15:45:01 +0200
+Subject: [PATCH] hybris: tests: Don't build vulkan test when headers aren't
+ available.
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Signed-off-by: Darrel Griët <dgriet@gmail.com>
+---
+ hybris/tests/Makefile.am | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/hybris/tests/Makefile.am b/hybris/tests/Makefile.am
+index 9777f31..a637dcc 100644
+--- a/hybris/tests/Makefile.am
++++ b/hybris/tests/Makefile.am
+@@ -20,8 +20,11 @@ bin_PROGRAMS = \
+ 
+ if WANT_WAYLAND
+ bin_PROGRAMS += \
+-	test_vulkan \
+ 	test_camera
++if HAS_VULKAN_HEADERS
++bin_PROGRAMS += \
++	test_vulkan
++endif
+ endif
+ 
+ test_dlopen_SOURCES = test_dlopen.c
+-- 
+2.34.1
+

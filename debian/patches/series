@@ -2,8 +2,12 @@
 0002-Fix-gralloc-wrapper-include-file-installation.patch
 0003-Add-error-handling-to-hardware-library.patch
 0004-hybris-gralloc-allow-hybris_gralloc_initialize-to-be.patch
-0006-hooks-hook-__cxa_atexit-ourself-to-prevent-segfault-.patch
-0008-q-allow-to-set-VNDK-version-with-HYBRIS_VNDK_VERSION.patch
-0009-q-add-runtime-APEX-directory-to-default-LD-paths.patch
-0010-hooks-use-o-linker-on-Android-9.patch
-0011-egl-don-t-crash-if-eglGetProcAddress-not-available.patch
+0005-hooks-hook-__cxa_atexit-ourself-to-prevent-segfault-.patch
+0006-q-allow-to-set-VNDK-version-with-HYBRIS_VNDK_VERSION.patch
+0007-q-add-runtime-APEX-directory-to-default-LD-paths.patch
+0008-hooks-use-o-linker-on-Android-9.patch
+0009-hybris-compat-Fix-9-PLATFORM_VERSION-detection.patch
+0010-hybris-compat-Fix-ui-compatibility-layer-for-android.patch
+0011-Use-libui-s-GraphicBufferAllocator-GraphicBufferMapp.patch
+0012-egl-use-hybris_gralloc_import_buffer-instead-of-hybr.patch
+0013-hybris-tests-Don-t-build-vulkan-test-when-headers-ar.patch
