@@ -1,3 +1,16 @@
+libhybris (0.1.0+git20220509+e9ecb09-0ubports1) focal; urgency=medium
+
+  * New upstream git snapshot
+  * debian/control & debian/rules: compile with android-30 headers for Q linker
+  * debian/patches: remove eglGetProcAddress crash fix patch:
+    - d/p/0011-egl-don-t-crash-if-eglGetProcAddress-not-available.patch:
+      applied upstream
+  * debian/patches: import libui gralloc patch from libhybris PR 509
+  * debian/patches: import don't build vulkan test when headers are
+    not available patch from libhybris PR 515
+
+ -- NotKit <thekit@disroot.org>  Wed, 22 Jun 2022 18:02:21 +0300
+
 libhybris (0.1.0+git20211022+ff0303b-0ubports2) UNRELEASED; urgency=medium
 
   * debian/patches: fix crash in PDK if libhybris is pulled in

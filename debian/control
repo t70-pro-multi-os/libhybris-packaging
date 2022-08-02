@@ -3,12 +3,13 @@ Priority: extra
 Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
 Build-Depends: debhelper-compat (= 12),
                autotools-dev,
-               android-headers-29,
+               android-headers-30,
                dh-exec,
                pkg-config,
                python3:any,
                libglvnd-dev,
                libwayland-dev,
+               libwayland-egl-backend-dev,
                ocl-icd-opencl-dev
 Standards-Version: 3.9.7
 Section: libs
