@@ -5,4 +5,3 @@
 0005-q-allow-to-set-VNDK-version-with-HYBRIS_VNDK_VERSION.patch
 0006-q-add-runtime-APEX-directory-to-default-LD-paths.patch
 0007-hooks-use-o-linker-on-Android-9.patch
-0008-hybris-tests-Don-t-build-vulkan-test-when-headers-ar.patch
