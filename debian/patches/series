@@ -1,13 +1,7 @@
 0001-hooks-hack-for-the-PowerVR-crashes-on-MX4.patch
 0002-Fix-gralloc-wrapper-include-file-installation.patch
 0003-Add-error-handling-to-hardware-library.patch
-0004-hybris-gralloc-allow-hybris_gralloc_initialize-to-be.patch
-0005-hooks-hook-__cxa_atexit-ourself-to-prevent-segfault-.patch
-0006-q-allow-to-set-VNDK-version-with-HYBRIS_VNDK_VERSION.patch
-0007-q-add-runtime-APEX-directory-to-default-LD-paths.patch
-0008-hooks-use-o-linker-on-Android-9.patch
-0009-hybris-compat-Fix-9-PLATFORM_VERSION-detection.patch
-0010-hybris-compat-Fix-ui-compatibility-layer-for-android.patch
-0011-Use-libui-s-GraphicBufferAllocator-GraphicBufferMapp.patch
-0012-egl-use-hybris_gralloc_import_buffer-instead-of-hybr.patch
-0013-hybris-tests-Don-t-build-vulkan-test-when-headers-ar.patch
+0004-hooks-hook-__cxa_atexit-ourself-to-prevent-segfault-.patch
+0005-q-allow-to-set-VNDK-version-with-HYBRIS_VNDK_VERSION.patch
+0006-q-add-runtime-APEX-directory-to-default-LD-paths.patch
+0007-hooks-use-o-linker-on-Android-9.patch

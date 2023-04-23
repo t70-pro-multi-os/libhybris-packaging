@@ -1,3 +1,26 @@
+libhybris (0.1.0+git20230417+7c06a70-0ubports1) UNRELEASED; urgency=medium
+
+  * New upstream git snapshot
+  * debian/patches: Drop now-redundant patches
+    - hybris: gralloc: allow hybris_gralloc_initialize to be called more than once
+      (d/p/0004-hybris-gralloc-allow-hybris_gralloc_initialize-to-be.patch)
+
+    - hybris: compat: Fix 9 PLATFORM_VERSION detection
+      (d/p/0009-hybris-compat-Fix-9-PLATFORM_VERSION-detection.patch)
+
+    - hybris: compat: Fix ui compatibility layer for android 9
+      (d/p/0010-hybris-compat-Fix-ui-compatibility-layer-for-android.patch)
+
+    - Use libui's GraphicBufferAllocator/GraphicBufferMapper as gralloc abstraction
+      (d/p/0011-Use-libui-s-GraphicBufferAllocator-GraphicBufferMapp.patch)
+
+    - egl: use hybris_gralloc_import_buffer instead of hybris_gralloc_retain
+      (d/p/0012-egl-use-hybris_gralloc_import_buffer-instead-of-hybr.patch)
+
+
+
+ -- Muhammad <muhammad23012009@hotmail.com>  Thu, 20 Apr 2023 15:06:11 +0000
+
 libhybris (0.1.0+git20220509+e9ecb09-0ubports1) focal; urgency=medium
 
   * New upstream git snapshot
