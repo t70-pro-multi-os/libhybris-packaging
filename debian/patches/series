@@ -7,3 +7,4 @@
 0007-hooks-use-o-linker-on-Android-9.patch
 0008-hooks-implement-a-thread-local-storage-workaround-fo.patch
 0009-hybris-gralloc-use-libui.patch
+0010-hybris-egl-ws-Allow-hot-reloading-by-unloading-previ.patch

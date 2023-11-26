@@ -1,0 +1,53 @@
+From b55dca74e069028a623e8419a7b98dbd873e101d Mon Sep 17 00:00:00 2001
+From: Alfred Neumayer <dev.beidl@gmail.com>
+Date: Fri, 17 Nov 2023 00:26:41 +0100
+Subject: [PATCH] hybris/egl/ws: Allow hot-reloading by unloading previous WS
+
+There are usecases where an app might want to probe the capabilities
+of the EGL implementation, using various EGL platform types.
+Enable this usecase by ensuring the lifetime of the WS implementation
+in use to destruct with eglTerminate.
+
+Make libhybris respect exactly one EGL WS at a time, though also seems
+to be limit as to how many different EGL Displays can be given, so that
+support seems out of scope for this one.
+---
+ hybris/egl/ws.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/hybris/egl/ws.c b/hybris/egl/ws.c
+index 4800890..faa0dfd 100644
+--- a/hybris/egl/ws.c
++++ b/hybris/egl/ws.c
+@@ -27,6 +27,7 @@
+ pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
+ 
+ static struct ws_module *ws = NULL;
++static void* wsmod = NULL;
+ static char ws_name[32] = { 0 };
+ 
+ static EGLBoolean ensureCorrectWs(const char * egl_platform)
+@@ -66,7 +67,7 @@ EGLBoolean ws_init(const char * egl_platform)
+ 
+ 	snprintf(ws_lib_path, 2048, "%s/eglplatform_%s.so", eglplatform_dir, egl_platform);
+ 
+-	void *wsmod = (void *) dlopen(ws_lib_path, RTLD_LAZY);
++	wsmod = (void *) dlopen(ws_lib_path, RTLD_LAZY);
+ 	if (wsmod==NULL)
+ 	{
+ 		fprintf(stderr, "ERROR: %s\n\t%s\n", ws_lib_path, dlerror());
+@@ -94,6 +95,11 @@ void ws_Terminate(struct _EGLDisplay *dpy)
+ {
+ 	assert(ws != NULL);
+ 	ws->Terminate(dpy);
++	if (wsmod != NULL) {
++		dlclose(wsmod);
++		wsmod = NULL;
++	}
++	ws = NULL;
+ }
+ 
+ EGLNativeWindowType ws_CreateWindow(EGLNativeWindowType win, struct _EGLDisplay *display)
+-- 
+2.42.1
+
