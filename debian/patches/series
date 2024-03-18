@@ -8,3 +8,4 @@
 0008-hooks-implement-a-thread-local-storage-workaround-fo.patch
 0009-hybris-gralloc-use-libui.patch
 0010-hybris-egl-ws-Allow-hot-reloading-by-unloading-previ.patch
+0011-q-Add-com.android.i18n-apex-to-library-path.patch
