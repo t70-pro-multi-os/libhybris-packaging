@@ -1,4 +1,13 @@
-libhybris (0.1.0+git20230417+7c06a70-0ubports1) UNRELEASED; urgency=medium
+libhybris (0.1.0+git20240229+9dea23c-0ubports1) noble; urgency=medium
+
+  * New upstream git snapshot
+  * debian/patches: remove already-applied patches
+    - d/p/0009-hybris-gralloc-use-libui.patch
+    - d/p/0010-hybris-egl-ws-Allow-hot-reloading-by-unloading-previ.patch
+
+ -- Ratchanan Srirattanamet <ratchanan@ubports.com>  Mon, 18 Mar 2024 20:01:01 +0700
+
+libhybris (0.1.0+git20230417+7c06a70-0ubports1) noble; urgency=medium
 
   * New upstream git snapshot
   * debian/patches: Drop now-redundant patches
