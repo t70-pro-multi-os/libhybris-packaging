@@ -1,4 +1,10 @@
-libhybris (0.1.0+git20230417+7c06a70-0ubports1) UNRELEASED; urgency=medium
+libhybris (0.1.0+git20240229+9dea23c-0ubports1) UNRELEASED; urgency=medium
+
+  * New upstream git snapshot
+
+ -- Ratchanan Srirattanamet <ratchanan@ubports.com>  Mon, 18 Mar 2024 19:54:05 +0700
+
+libhybris (0.1.0+git20230417+7c06a70-0ubports1) noble; urgency=medium
 
   * New upstream git snapshot
   * debian/patches: Drop now-redundant patches
