@@ -8,3 +8,4 @@
 0008-hooks-implement-a-thread-local-storage-workaround-fo.patch
 0009-q-Add-com.android.i18n-apex-to-library-path.patch
 0010-tests-workaround-Wimplicit-function-declaration-in-s.patch
+0011-dont-unload-ws-in-eglTerminate.patch
