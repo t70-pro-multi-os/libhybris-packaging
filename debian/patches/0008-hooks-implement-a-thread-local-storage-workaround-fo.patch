@@ -5,15 +5,18 @@ Subject: hooks: implement a thread-local storage workaround for Mali driver
 Hook an internal function used to obtain a TLS offset, and provide our
 own. This stops memory leak on Volla Phone 22, Volla Phone X23, and
 presumably any devices with Mali driver running Android 12 or newer.
+
+Origin: vendor
+Forwarded: https://github.com/libhybris/libhybris/pull/543
 ---
- hybris/common/hooks.c | 54 +++++++++++++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 54 insertions(+)
+ hybris/common/hooks.c | 60 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 60 insertions(+)
 
 diff --git a/hybris/common/hooks.c b/hybris/common/hooks.c
-index 5e44550..be53591 100644
+index 99b55c1..3d0ae57 100644
 --- a/hybris/common/hooks.c
 +++ b/hybris/common/hooks.c
-@@ -2907,6 +2907,56 @@ int _hybris_hook_android_fdsan_close_with_tag(int fd, uint64_t tag)
+@@ -2907,6 +2907,62 @@ int _hybris_hook_android_fdsan_close_with_tag(int fd, uint64_t tag)
      return close(fd);
  }
  
@@ -36,7 +39,7 @@ index 5e44550..be53591 100644
 + * cloberred, which leads to the lib's TLS struct being allocated on every
 + * frame, leaking it.
 + *
-+ * [1] https://elixir.bootlin.com/glibc/glibc-2.37/source/sysdeps/aarch64/nptl/tls.h#L86
++ * [1]: https://elixir.bootlin.com/glibc/glibc-2.37/source/sysdeps/aarch64/nptl/tls.h#L86
 + *
 + * Now, luckily we can workaround that issue. Before it does any of that, it'll
 + * dlsym() a function called MEOW_get_tls_meow_offset() (from itself, mind you),
@@ -47,10 +50,15 @@ index 5e44550..be53591 100644
 + * the TLS slot is no longer cloberred and libGLES_meow.so can use it to its
 + * heart's content.
 + *
-+ * The weakness is that, if libhybris-common.so.1 is dlopen()'ed instead of
-+ * linked in, the allocated TLS slot could be allocated in the heap instead of
-+ * the thread-local area. I hope that this situation would be rare, but it's
-+ * probably worth mentioning.
++ * Because this technique inherently requires static TLS slot relative to thread
++ * pointer, tls_model ("initial-exec") attribute is used to ensure that's always
++ * the case. This means dlopen()'ing libhybris-common (or libs that use it) is
++ * not guaranteed to succeed (because static TLS area is scarce resource), but
++ * a.) that should be rare enough, glibc does reserve some static TLS slots for
++ * this purpose [2], and b.) that's obvious compared to a random crash inside
++ * proprietary libGLES_meow.so.
++ *
++ * [2]: https://sourceware.org/bugzilla/show_bug.cgi?id=25051
 + *
 + * Don't ask how I obtain this knowledge.
 + */
@@ -58,7 +66,8 @@ index 5e44550..be53591 100644
 +#ifdef MALI_QUIRKS
 +static ssize_t _hybris_hook_MEOW_get_tls_meow_offset()
 +{
-+    static __thread void * meow_tls_storage = NULL;
++    static __thread __attribute__((tls_model ("initial-exec")))
++        void * meow_tls_storage = NULL;
 +
 +    ssize_t offset = (void *)&meow_tls_storage - __builtin_thread_pointer();
 +    TRACE("MEOW tls offset = %zd", offset);
@@ -70,7 +79,7 @@ index 5e44550..be53591 100644
  // old property hooks for pre-android 8 approach
  static struct _hook hooks_properties[] = {
      HOOK_INDIRECT(property_get),
-@@ -3223,6 +3273,10 @@ static struct _hook hooks_common[] = {
+@@ -3226,6 +3282,10 @@ static struct _hook hooks_common[] = {
      HOOK_INDIRECT(__fsetlocking),
      HOOK_INDIRECT(_flushlbf),
      HOOK_INDIRECT(__fpurge),
