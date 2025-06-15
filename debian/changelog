@@ -1,3 +1,11 @@
+libhybris (0.1.0+git20250630+0cedf90-0ubports1) noble; urgency=medium
+
+  * New upstream git snapshot
+  * debian/patches: remove already-applied patches
+    - d/p/0011-dont-unload-ws-in-eglTerminate.patch
+
+ -- Muhammad Asif <thevancedgamer@mentallysanemainliners.org>  Wed, 23 Jul 2025 13:47:23 +0500
+
 libhybris (0.1.0+git20240229+9dea23c-0ubports1) noble; urgency=medium
 
   * New upstream git snapshot
