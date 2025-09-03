@@ -1,0 +1,113 @@
+From: Ratchanan Srirattanamet <ratchanan@ubports.com>
+Date: Wed, 3 Sep 2025 03:10:08 +0700
+Subject: hybris: common: q: fix crash from shadowing host libc's
+ __tls_get_addr()
+
+Host libc (such as GlibC) also use `__tls_get_addr()` for their ELF TLS
+support as well. And as it turns out, we _do_ use ELF TLS, especially
+in error path which gets triggered when e.g. there's no hybris
+environment on the device.
+
+What happens here is the (host) compiler will generate calls to
+`__tls_get_addr()`, expecting it to resolve to host libc. But because
+we have `__tls_get_addr()` defined locally, the linker resolves to that
+instead.
+
+So rename Bionic's `__tls_get_addr()` away to something else. Luckily
+they already use macro for this (to support differences between i386 vs.
+the rest), so we just substitute ourselves there. For binaries, use
+existing hook system to redirect calls to our renamed function.
+
+Now, looking into the code I think ELF TLS relocation will probably need
+to be fixed further before it actually works, but that's something for
+another time...
+
+Bug-UBports: https://gitlab.com/ubports/development/core/packaging/libhybris/-/issues/21
+---
+ hybris/common/hooks.c                              | 24 ++++++++++++++++++++++
+ .../common/q/bionic/libc/private/bionic_elf_tls.h  |  9 ++++++++
+ 2 files changed, 33 insertions(+)
+
+diff --git a/hybris/common/hooks.c b/hybris/common/hooks.c
+index 0ed1eea..ba3db8c 100644
+--- a/hybris/common/hooks.c
++++ b/hybris/common/hooks.c
+@@ -129,6 +129,15 @@ void *(*_android_get_exported_namespace)(const char* name) = NULL;
+ 
+ #if WANT_LINKER_Q
+ void * (*_android_shared_globals)() = NULL;
++
++#if defined(__i386__)
++#define TLS_GET_ADDR_CCONV __attribute__((regparm(1)))
++#else
++#define TLS_GET_ADDR_CCONV
++#endif
++
++struct TlsIndex;
++void * (*_android__tls_get_addr)(const struct TlsIndex* ti) TLS_GET_ADDR_CCONV;
+ #endif
+ 
+ static int use_vsnprintf_blacklist = 0;
+@@ -2860,6 +2869,13 @@ void* _hybris_hook___loader_shared_globals()
+ 
+     return _android_shared_globals();
+ }
++
++void* _hybris_hook___tls_get_addr(const struct TlsIndex* ti) TLS_GET_ADDR_CCONV
++{
++    TRACE("");
++
++    return _android__tls_get_addr(ti);
++}
+ #endif
+ bool _hybris_hook_android_init_anonymous_namespace(const char* shared_libs_sonames,
+                                       const char* library_search_path)
+@@ -3231,6 +3247,13 @@ static struct _hook hooks_common[] = {
+     HOOK_INDIRECT(android_get_exported_namespace),
+ #if WANT_LINKER_Q
+     HOOK_INDIRECT(__loader_shared_globals),
++#if defined(__i386__)
++    // i386 has a slightly different function name. See the disabled part of
++    // hybris/common/q/bionic/libc/private/bionic_elf_tls.h
++    HOOK_TO(___tls_get_addr, _hybris_hook___tls_get_addr),
++#else
++    HOOK_INDIRECT(__tls_get_addr),
++#endif
+ #endif
+     /* dirent.h */
+     HOOK_DIRECT_NO_DEBUG(opendir),
+@@ -3712,6 +3735,7 @@ static void __hybris_linker_init()
+     _android_get_exported_namespace = dlsym(linker_handle, "android_get_exported_namespace");
+ #if WANT_LINKER_Q
+     _android_shared_globals = dlsym(linker_handle, "android_shared_globals");
++    _android__tls_get_addr = dlsym(linker_handle, "android__tls_get_addr");
+ #endif
+     /* Now its time to setup the linker itself */
+ #ifdef WANT_ARM_TRACING
+diff --git a/hybris/common/q/bionic/libc/private/bionic_elf_tls.h b/hybris/common/q/bionic/libc/private/bionic_elf_tls.h
+index 64e844b..47399e6 100644
+--- a/hybris/common/q/bionic/libc/private/bionic_elf_tls.h
++++ b/hybris/common/q/bionic/libc/private/bionic_elf_tls.h
+@@ -199,6 +199,8 @@ struct TlsIndex {
+   size_t offset;
+ };
+ 
++#ifdef DISABLED_FOR_HYBRIS_SUPPORT
++
+ #if defined(__i386__)
+ #define TLS_GET_ADDR_CCONV __attribute__((regparm(1)))
+ #define TLS_GET_ADDR ___tls_get_addr
+@@ -207,6 +209,13 @@ struct TlsIndex {
+ #define TLS_GET_ADDR __tls_get_addr
+ #endif
+ 
++#else
++
++#define TLS_GET_ADDR_CCONV
++#define TLS_GET_ADDR android__tls_get_addr
++
++#endif
++
+ extern "C" void* TLS_GET_ADDR(const TlsIndex* ti) TLS_GET_ADDR_CCONV;
+ 
+ struct bionic_tcb;
