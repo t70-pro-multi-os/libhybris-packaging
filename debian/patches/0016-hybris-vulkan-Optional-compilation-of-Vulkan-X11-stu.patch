@@ -1,0 +1,144 @@
+From 712628d10d2d5dfe2e9395c53ca63c8abb181693 Mon Sep 17 00:00:00 2001
+From: Alfred Neumayer <dev.beidl@gmail.com>
+Date: Wed, 11 Mar 2026 09:08:34 +0100
+Subject: [PATCH 2/2] hybris/vulkan: Optional compilation of Vulkan X11 stubs
+
+Keep binary-compatibility to the vulkan-loader, required for GTK4 to resolve symbols.
+---
+ hybris/configure.ac       |  6 +++
+ hybris/vulkan/Makefile.am |  4 ++
+ hybris/vulkan/vulkan.c    | 83 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 93 insertions(+)
+
+diff --git a/hybris/configure.ac b/hybris/configure.ac
+index 1f7a09e..d758c12 100644
+--- a/hybris/configure.ac
++++ b/hybris/configure.ac
+@@ -79,6 +79,12 @@ AC_ARG_ENABLE(ubuntu-camera-headers,
+   [ubuntu_camera_headers="no"])
+ AM_CONDITIONAL( [WANT_UBUNTU_CAMERA_HEADERS], [test x"$ubuntu_camera_headers" = x"yes"])
+ 
++AC_ARG_ENABLE(vulkan-x11-stubs,
++  [  --enable-vulkan-x11-stubs         Enable Vulkan X11 stubs (default=disabled)],
++  [vulkan_x11_stubs=$enableval],
++  [vulkan_x11_stubs="no"])
++AM_CONDITIONAL( [WANT_VULKAN_X11_STUBS], [test x"$vulkan_x11_stubs" = x"yes"])
++
+ AC_ARG_ENABLE(wayland,
+   [  --enable-wayland            Enable wayland support (default=disabled)],
+   [wayland=$enableval
+diff --git a/hybris/vulkan/Makefile.am b/hybris/vulkan/Makefile.am
+index 1411042..2202158 100644
+--- a/hybris/vulkan/Makefile.am
++++ b/hybris/vulkan/Makefile.am
+@@ -30,4 +30,8 @@ libvulkan_la_LDFLAGS = \
+ 	$(top_builddir)/hardware/libhardware.la \
+ 	-version-info 3:183:2
+ 
++if WANT_VULKAN_X11_STUBS
++libvulkan_la_CFLAGS += -DWANT_VULKAN_X11_STUBS
++endif
++
+ endif
+diff --git a/hybris/vulkan/vulkan.c b/hybris/vulkan/vulkan.c
+index 5c3f156..c303138 100644
+--- a/hybris/vulkan/vulkan.c
++++ b/hybris/vulkan/vulkan.c
+@@ -26,6 +26,12 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
++#ifdef WANT_VULKAN_X11_STUBS
++#include <X11/Xlib.h>
++#include <xcb/xcb.h>
++#include <X11/extensions/Xrandr.h>
++#endif
++
+ #include <hybris/common/binding.h>
+ #include <hybris/common/floating_point_abi.h>
+ #include "config.h"
+@@ -5906,4 +5912,81 @@ VKAPI_ATTR void VKAPI_CALL vkCmdDrawMeshTasksIndirectCountEXT( VkCommandBuffer
+ 
+ #endif
+ 
++/* X11 stubs */
++
++#ifdef WANT_VULKAN_X11_STUBS
++
++typedef VkFlags VkXlibSurfaceCreateFlagsKHR;
++typedef struct VkXlibSurfaceCreateInfoKHR {
++    VkStructureType                sType;
++    const void*                    pNext;
++    VkXlibSurfaceCreateFlagsKHR    flags;
++    Display*                       dpy;
++    Window                         window;
++} VkXlibSurfaceCreateInfoKHR;
++
++VKAPI_ATTR VkResult VKAPI_CALL vkCreateXlibSurfaceKHR(
++    VkInstance                                  instance,
++    const VkXlibSurfaceCreateInfoKHR*           pCreateInfo,
++    const VkAllocationCallbacks*                pAllocator,
++    VkSurfaceKHR*                               pSurface)
++{
++    return VK_ERROR_EXTENSION_NOT_PRESENT;
++}
++
++VKAPI_ATTR VkBool32 VKAPI_CALL vkGetPhysicalDeviceXlibPresentationSupportKHR(
++    VkPhysicalDevice                            physicalDevice,
++    uint32_t                                    queueFamilyIndex,
++    Display*                                    dpy,
++    VisualID                                    visualID)
++{
++    return VK_FALSE;
++}
++
++typedef VkFlags VkXcbSurfaceCreateFlagsKHR;
++typedef struct VkXcbSurfaceCreateInfoKHR {
++    VkStructureType               sType;
++    const void*                   pNext;
++    VkXcbSurfaceCreateFlagsKHR    flags;
++    xcb_connection_t*             connection;
++    xcb_window_t                  window;
++} VkXcbSurfaceCreateInfoKHR;
++
++VKAPI_ATTR VkResult VKAPI_CALL vkCreateXcbSurfaceKHR(
++    VkInstance                                  instance,
++    const VkXcbSurfaceCreateInfoKHR*            pCreateInfo,
++    const VkAllocationCallbacks*                pAllocator,
++    VkSurfaceKHR*                               pSurface)
++{
++    return VK_ERROR_EXTENSION_NOT_PRESENT;
++}
++
++VKAPI_ATTR VkBool32 VKAPI_CALL vkGetPhysicalDeviceXcbPresentationSupportKHR(
++    VkPhysicalDevice                            physicalDevice,
++    uint32_t                                    queueFamilyIndex,
++    xcb_connection_t*                           connection,
++    xcb_visualid_t                              visual_id)
++{
++    return VK_FALSE;
++}
++
++VKAPI_ATTR VkResult VKAPI_CALL vkAcquireXlibDisplayEXT(
++    VkPhysicalDevice                            physicalDevice,
++    Display*                                    dpy,
++    VkDisplayKHR                                display)
++{
++    return VK_ERROR_EXTENSION_NOT_PRESENT;
++}
++
++VKAPI_ATTR VkResult VKAPI_CALL vkGetRandROutputDisplayEXT(
++    VkPhysicalDevice                            physicalDevice,
++    Display*                                    dpy,
++    RROutput                                    rrOutput,
++    VkDisplayKHR*                               pDisplay)
++{
++    return VK_ERROR_EXTENSION_NOT_PRESENT;
++}
++
++#endif
++
+ // vim:ts=4:sw=4:noexpandtab
+-- 
+2.53.0
+
