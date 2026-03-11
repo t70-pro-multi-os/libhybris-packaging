@@ -9,6 +9,7 @@ usr/lib/*/libsf.so
 usr/lib/*/libsync.so
 usr/lib/*/libui.so
 usr/lib/*/libvibrator.so
+usr/lib/*/libvulkan.so
 usr/lib/*/libwifi.so
 usr/lib/*/pkgconfig/hwcomposer-egl.pc
 usr/lib/*/pkgconfig/hybris-egl-platform.pc
