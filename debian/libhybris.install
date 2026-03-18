@@ -10,7 +10,6 @@ usr/lib/*/libcamera.so.*
 usr/lib/*/libwifi.so.*
 usr/lib/*/libnfc_nxp.so.*
 usr/lib/*/libvibrator.so.*
-usr/lib/*/libvulkan.so.*
 usr/lib/*/libhybris/*.so
 usr/lib/*/libEGL_libhybris.so.*
 usr/lib/*/libGLESv2_libhybris.so.*
