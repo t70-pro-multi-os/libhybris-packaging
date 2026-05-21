@@ -8,8 +8,10 @@ Build-Depends: debhelper-compat (= 12),
                pkg-config,
                python3:any,
                libglvnd-dev,
+               libvulkan-dev,
                libwayland-dev,
                libwayland-egl-backend-dev,
+               libxrandr-dev,
                ocl-icd-opencl-dev
 Standards-Version: 3.9.7
 Section: libs
@@ -175,3 +177,17 @@ Description: Allows to run bionic-based HW adaptations in glibc systems - tests
  .
  Hybris is a solution that allows the use of bionic-based HW adaptations in
  glibc systems.
+
+Package: libvulkan1-hybris
+Architecture: armhf arm64 i386 amd64
+Depends: libandroid-properties1 (= ${binary:Version}),
+         ${shlibs:Depends},
+         ${misc:Depends}
+Breaks: libvulkan1
+Provides: libvulkan1 (= 1.3.275.0-1build1)
+Replaces: libvulkan1
+Description: Allows to run bionic-based HW adaptations in glibc systems - libs
+ Hybris is a solution that allows the use of bionic-based HW adaptations in
+ glibc systems.
+ .
+ This provides the Vulkan loader for graphics support.

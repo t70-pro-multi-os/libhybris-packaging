@@ -12,3 +12,6 @@
 0012-hybris-hooks-fix-32-bit-platforms-with-__USE_FILE.patch
 0013-common-q-fix-build-failure-due-to-__unused-macro-con.patch
 0014-hybris-common-q-fix-DL_ERR-to-not-print-on-every-inv.patch
+0015-hybris-vulkan-Do-Vulkan-symbol-resolution-without-VU.patch
+0016-hybris-vulkan-Optional-compilation-of-Vulkan-X11-stu.patch
+0017-vulkan-guard-cuda-with-VK_ENABLE_BETA_EXTENSIONS.patch

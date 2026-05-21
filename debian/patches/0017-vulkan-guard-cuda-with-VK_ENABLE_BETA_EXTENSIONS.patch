@@ -1,0 +1,22 @@
+From: Bardia Moshiri <bardia@furilabs.com>
+Date: Wed, 25 Feb 2026 23:23:33 -0500
+Subject: vulkan: guard cuda with VK_ENABLE_BETA_EXTENSIONS
+
+Signed-off-by: Bardia Moshiri <bardia@furilabs.com>
+---
+ hybris/vulkan/vulkan.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/hybris/vulkan/vulkan.c b/hybris/vulkan/vulkan.c
+index c303138..904b5a5 100644
+--- a/hybris/vulkan/vulkan.c
++++ b/hybris/vulkan/vulkan.c
+@@ -4610,7 +4610,7 @@ VKAPI_ATTR void VKAPI_CALL vkGetPrivateDataEXT( VkDevice  device,  VkObjectType
+             (device, objectType, objectHandle, privateDataSlot, pData);
+ }
+ 
+-#if VK_HEADER_VERSION >= 269
++#if VK_HEADER_VERSION >= 269 && defined(VK_ENABLE_BETA_EXTENSIONS)
+ 
+ VKAPI_ATTR VkResult VKAPI_CALL vkCreateCudaModuleNV( VkDevice  device, const VkCudaModuleCreateInfoNV * pCreateInfo, const VkAllocationCallbacks * pAllocator,  VkCudaModuleNV * pModule)
+ {
