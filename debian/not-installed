@@ -24,3 +24,6 @@ usr/lib/*/pkgconfig/OpenCL.pc
 # So does NFC (?)
 usr/lib/*/libnfc_ndef_nxp.so*
 usr/lib/*/pkgconfig/libnfc_ndef_nxp.pc
+
+# Avoid conflict with libvulkan-dev
+usr/lib/*/libvulkan.so
