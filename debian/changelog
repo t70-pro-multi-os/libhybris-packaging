@@ -1,3 +1,24 @@
+libhybris (0.1.0+git20260624+7079712-0ubports1) noble; urgency=medium
+
+  * New upstream git snapshot
+  * debian/patches: remove already-applied patches
+    - d/p/0006-q-add-runtime-APEX-directory-to-default-LD-paths.patch
+    - d/p/0009-q-Add-com.android.i18n-apex-to-library-path.patch
+    - d/p/0012-hybris-hooks-fix-32-bit-platforms-with-__USE_FILE.patch
+    - d/p/0013-common-q-fix-build-failure-due-to-__unused-macro-con.patch
+  * debian/patches: implement ELF TLS relocations in the Q linker, so that
+    vendor blobs using TLSDESC or initial-exec TLS can be loaded. Needed by
+    Android 15 and 16 blobs, and by the Mali driver on newer ports. Fits the
+    optional_static_tls value ubuntu-touch-session already sets.
+    - d/p/0020-linker-q-implement-ELF-TLS-relocation-support.patch
+    - d/p/0021-linker-q-implement-lazy-TLS-initialization-for-Stati.patch
+    - d/p/0022-linker-q-move-DTV-pointer-out-of-raw-TLS-slot-into-l.patch
+    - d/p/0023-linker-q-allocate-dynamic-TLS-from-glibc-not-the-bio.patch
+  * d/p/0011: keep only the hook, the rename it did is now part of the ELF
+    TLS patch above, which uses one name on all architectures
+
+ -- TheKit <thekit@disroot.org>  Fri, 11 Sep 2026 12:00:00 +0300
+
 libhybris (0.1.0+git20250630+0cedf90-0ubports2) noble; urgency=medium
 
   * hybris/common/hooks: convert bionic 8-byte struct timespec to the
