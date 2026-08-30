@@ -1,3 +1,12 @@
+libhybris (0.1.0+git20250630+0cedf90-0ubports2) noble; urgency=medium
+
+  * hybris/common/hooks: convert bionic 8-byte struct timespec to the
+    host 64-bit-time_t layout on 32-bit platforms (fixes EOVERFLOW /
+    condition_variable timed_wait failure with Android 10 blobs on 24.04
+    armhf)
+
+ -- Arjune Mithu <vishmithu13@gmail.com>  Sun, 30 Aug 2026 13:48:09 -0400
+
 libhybris (0.1.0+git20250630+0cedf90-0ubports1) noble; urgency=medium
 
   * New upstream git snapshot

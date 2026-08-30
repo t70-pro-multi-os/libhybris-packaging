@@ -16,3 +16,4 @@
 0016-hybris-vulkan-Optional-compilation-of-Vulkan-X11-stu.patch
 0017-vulkan-guard-cuda-with-VK_ENABLE_BETA_EXTENSIONS.patch
 0018-hybris-common-q-don-t-set-default-LD_LIBRARY_PATH-wh.patch
+0019-hooks-convert-struct-timespec-on-32-bit.patch
