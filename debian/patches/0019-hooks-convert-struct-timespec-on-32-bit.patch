@@ -1,0 +1,201 @@
+From: Arjune Mithu <vishmithu13@gmail.com>
+Date: Sun, 30 Aug 2026 09:59:05 -0400
+Subject: hybris: hooks: convert struct timespec on 32-bit platforms with
+ _TIME_BITS=64
+
+Bionic uses a 32-bit time_t on 32-bit architectures, so its
+'struct timespec' is 8 bytes, while a host libc built with _TIME_BITS=64
+(Ubuntu 24.04 armhf) uses a 16-byte one. The pthread timed-wait hooks
+passed the caller's pointer straight through, so the host libc read a
+garbage tv_sec and returned EOVERFLOW; Android 10 blobs' libc++ then
+throw 'condition_variable timed_wait failed: Value too large for defined
+data type' and abort (test_hwcomposer / lomiri-system-compositor).
+
+Give the bionic layout its own type and use it in the signatures of the
+hooks taking a timespec, the way bionic_off_t handles the
+_FILE_OFFSET_BITS=64 mismatch, so the conversion happens at the boundary
+and the compiler checks it. clock_gettime()/clock_getres() write one back
+to the caller and were not hooked at all, so hook them on 32-bit too.
+All of it is a no-op on __LP64__, where the layouts already match.
+
+Co-authored-by: TheKit <thekit@disroot.org>
+---
+ hybris/common/hooks.c |  105 +++++++++++++++++++++++++++++++++++++++++++++-----
+ 1 file changed, 96 insertions(+), 9 deletions(-)
+
+--- a/hybris/common/hooks.c
++++ b/hybris/common/hooks.c
+@@ -803,6 +803,76 @@ static int _hybris_hook_pthread_mutex_un
+     return pthread_mutex_unlock(realmutex);
+ }
+ 
++/*
++ * Bionic uses a 32-bit time_t on 32-bit architectures, so its struct timespec
++ * is 8 bytes, while the host libc is built with _TIME_BITS=64 there (Ubuntu
++ * 24.04 armhf) and uses a 16-byte one. Passing a bionic timespec straight to
++ * the host libc makes it read a garbage tv_sec and fail with EOVERFLOW, so
++ * hooks taking or returning one convert at the boundary.
++ */
++#if defined(__LP64__)
++typedef struct timespec bionic_timespec;
++#else
++typedef struct {
++    int32_t tv_sec;
++    int32_t tv_nsec;
++} bionic_timespec;
++#endif
++
++/* Returns the converted timespec, or NULL for callers passing no timeout. */
++static const struct timespec *hybris_timespec_from_bionic(struct timespec *host,
++                                      const bionic_timespec *bionic)
++{
++    if (!bionic)
++        return NULL;
++
++    host->tv_sec = bionic->tv_sec;
++    host->tv_nsec = bionic->tv_nsec;
++
++    return host;
++}
++
++#if !defined(__LP64__)
++static void hybris_timespec_to_bionic(bionic_timespec *bionic,
++                                      const struct timespec *host)
++{
++    bionic->tv_sec = host->tv_sec;
++    bionic->tv_nsec = host->tv_nsec;
++}
++
++/*
++ * Only hooked on 32-bit, where the host libc would write a 16-byte struct
++ * timespec into the caller's 8-byte one.
++ */
++static int _hybris_hook_clock_gettime(clockid_t clk_id, bionic_timespec *tp)
++{
++    struct timespec host;
++    int ret;
++
++    TRACE_HOOK("clk_id %d tp %p", clk_id, tp);
++
++    ret = clock_gettime(clk_id, &host);
++    if (ret == 0)
++        hybris_timespec_to_bionic(tp, &host);
++
++    return ret;
++}
++
++static int _hybris_hook_clock_getres(clockid_t clk_id, bionic_timespec *res)
++{
++    struct timespec host;
++    int ret;
++
++    TRACE_HOOK("clk_id %d res %p", clk_id, res);
++
++    ret = clock_getres(clk_id, &host);
++    if (ret == 0 && res)
++        hybris_timespec_to_bionic(res, &host);
++
++    return ret;
++}
++#endif
++
+ static int _hybris_hook_pthread_mutex_lock_timeout_np(pthread_mutex_t *__mutex, unsigned __msecs)
+ {
+     struct timespec tv;
+@@ -835,7 +905,7 @@ static int _hybris_hook_pthread_mutex_lo
+ }
+ 
+ static int _hybris_hook_pthread_mutex_timedlock(pthread_mutex_t *__mutex,
+-                                      const struct timespec *__abs_timeout)
++                                      const bionic_timespec *__abs_timeout)
+ {
+     TRACE_HOOK("mutex %p abs timeout %p", __mutex, __abs_timeout);
+ 
+@@ -856,7 +926,10 @@ static int _hybris_hook_pthread_mutex_ti
+         *((uintptr_t *)__mutex) = (uintptr_t) realmutex;
+     }
+ 
+-    return pthread_mutex_timedlock(realmutex, __abs_timeout);
++    struct timespec abs_timeout;
++
++    return pthread_mutex_timedlock(realmutex,
++            hybris_timespec_from_bionic(&abs_timeout, __abs_timeout));
+ }
+ 
+ static int _hybris_hook_pthread_mutexattr_setpshared(pthread_mutexattr_t *__attr,
+@@ -1020,7 +1093,7 @@ static int _hybris_hook_pthread_cond_wai
+ }
+ 
+ static int _hybris_hook_pthread_cond_timedwait(pthread_cond_t *cond,
+-                pthread_mutex_t *mutex, const struct timespec *abstime)
++                pthread_mutex_t *mutex, const bionic_timespec *abstime)
+ {
+     /* Both cond and mutex can be statically initialized, check for both */
+     uintptr_t cvalue = (*(uintptr_t *) cond);
+@@ -1052,11 +1125,14 @@ static int _hybris_hook_pthread_cond_tim
+         *((uintptr_t *) mutex) = (uintptr_t) realmutex;
+     }
+ 
+-    return pthread_cond_timedwait(realcond, realmutex, abstime);
++    struct timespec host_abstime;
++
++    return pthread_cond_timedwait(realcond, realmutex,
++            hybris_timespec_from_bionic(&host_abstime, abstime));
+ }
+ 
+ static int _hybris_hook_pthread_cond_timedwait_relative_np(pthread_cond_t *cond,
+-                pthread_mutex_t *mutex, const struct timespec *reltime)
++                pthread_mutex_t *mutex, const bionic_timespec *reltime)
+ {
+     /* Both cond and mutex can be statically initialized, check for both */
+     uintptr_t cvalue = (*(uintptr_t *) cond);
+@@ -1289,13 +1365,16 @@ static int _hybris_hook_pthread_rwlock_t
+ }
+ 
+ static int _hybris_hook_pthread_rwlock_timedrdlock(pthread_rwlock_t *__rwlock,
+-                                         __const struct timespec *abs_timeout)
++                                         __const bionic_timespec *abs_timeout)
+ {
+     TRACE_HOOK("rwlock %p abs timeout %p", __rwlock, abs_timeout);
+ 
+     pthread_rwlock_t *realrwlock = hybris_set_realrwlock(__rwlock);
+ 
+-    return pthread_rwlock_timedrdlock(realrwlock, abs_timeout);
++    struct timespec host_abs_timeout;
++
++    return pthread_rwlock_timedrdlock(realrwlock,
++            hybris_timespec_from_bionic(&host_abs_timeout, abs_timeout));
+ }
+ 
+ static int _hybris_hook_pthread_rwlock_wrlock(pthread_rwlock_t *__rwlock)
+@@ -1317,13 +1396,16 @@ static int _hybris_hook_pthread_rwlock_t
+ }
+ 
+ static int _hybris_hook_pthread_rwlock_timedwrlock(pthread_rwlock_t *__rwlock,
+-                                         __const struct timespec *abs_timeout)
++                                         __const bionic_timespec *abs_timeout)
+ {
+     TRACE_HOOK("rwlock %p abs timeout %p", __rwlock, abs_timeout);
+ 
+     pthread_rwlock_t *realrwlock = hybris_set_realrwlock(__rwlock);
+ 
+-    return pthread_rwlock_timedwrlock(realrwlock, abs_timeout);
++    struct timespec host_abs_timeout;
++
++    return pthread_rwlock_timedwrlock(realrwlock,
++            hybris_timespec_from_bionic(&host_abs_timeout, abs_timeout));
+ }
+ 
+ static int _hybris_hook_pthread_rwlock_unlock(pthread_rwlock_t *__rwlock)
+@@ -3118,6 +3200,11 @@ static struct _hook hooks_common[] = {
+     HOOK_TO(pthread_cond_timedwait_monotonic, _hybris_hook_pthread_cond_timedwait),
+     HOOK_TO(pthread_cond_timedwait_monotonic_np, _hybris_hook_pthread_cond_timedwait),
+     HOOK_INDIRECT(pthread_cond_timedwait_relative_np),
++#if !defined(__LP64__)
++    /* time.h */
++    HOOK_INDIRECT(clock_gettime),
++    HOOK_INDIRECT(clock_getres),
++#endif
+     HOOK_DIRECT_NO_DEBUG(pthread_key_delete),
+     HOOK_DIRECT_NO_DEBUG(pthread_getname_np),
+     HOOK_INDIRECT(pthread_setname_np),
