@@ -23,16 +23,14 @@ to be fixed further before it actually works, but that's something for
 another time...
 
 Bug-UBports: https://gitlab.com/ubports/development/core/packaging/libhybris/-/issues/21
+
 ---
  hybris/common/hooks.c                              | 24 ++++++++++++++++++++++
- .../common/q/bionic/libc/private/bionic_elf_tls.h  |  9 ++++++++
- 2 files changed, 33 insertions(+)
+ 1 file changed, 24 insertions(+)
 
-diff --git a/hybris/common/hooks.c b/hybris/common/hooks.c
-index 0ed1eea..ba3db8c 100644
 --- a/hybris/common/hooks.c
 +++ b/hybris/common/hooks.c
-@@ -129,6 +129,15 @@ void *(*_android_get_exported_namespace)(const char* name) = NULL;
+@@ -129,6 +129,15 @@
  
  #if WANT_LINKER_Q
  void * (*_android_shared_globals)() = NULL;
@@ -48,7 +46,7 @@ index 0ed1eea..ba3db8c 100644
  #endif
  
  static int use_vsnprintf_blacklist = 0;
-@@ -2860,6 +2869,13 @@ void* _hybris_hook___loader_shared_globals()
+@@ -2922,6 +2931,13 @@
  
      return _android_shared_globals();
  }
@@ -62,13 +60,13 @@ index 0ed1eea..ba3db8c 100644
  #endif
  bool _hybris_hook_android_init_anonymous_namespace(const char* shared_libs_sonames,
                                        const char* library_search_path)
-@@ -3231,6 +3247,13 @@ static struct _hook hooks_common[] = {
+@@ -3295,6 +3311,13 @@
      HOOK_INDIRECT(android_get_exported_namespace),
  #if WANT_LINKER_Q
      HOOK_INDIRECT(__loader_shared_globals),
 +#if defined(__i386__)
-+    // i386 has a slightly different function name. See the disabled part of
-+    // hybris/common/q/bionic/libc/private/bionic_elf_tls.h
++    // i386 blobs call the symbol by a slightly different name, and with a
++    // different calling convention (see TLS_GET_ADDR_CCONV above).
 +    HOOK_TO(___tls_get_addr, _hybris_hook___tls_get_addr),
 +#else
 +    HOOK_INDIRECT(__tls_get_addr),
@@ -76,38 +74,11 @@ index 0ed1eea..ba3db8c 100644
  #endif
      /* dirent.h */
      HOOK_DIRECT_NO_DEBUG(opendir),
-@@ -3712,6 +3735,7 @@ static void __hybris_linker_init()
+@@ -3781,6 +3804,7 @@
      _android_get_exported_namespace = dlsym(linker_handle, "android_get_exported_namespace");
  #if WANT_LINKER_Q
      _android_shared_globals = dlsym(linker_handle, "android_shared_globals");
-+    _android__tls_get_addr = dlsym(linker_handle, "android__tls_get_addr");
++    _android__tls_get_addr = dlsym(linker_handle, "hybris_linker_tls_get_addr");
  #endif
      /* Now its time to setup the linker itself */
  #ifdef WANT_ARM_TRACING
-diff --git a/hybris/common/q/bionic/libc/private/bionic_elf_tls.h b/hybris/common/q/bionic/libc/private/bionic_elf_tls.h
-index 64e844b..47399e6 100644
---- a/hybris/common/q/bionic/libc/private/bionic_elf_tls.h
-+++ b/hybris/common/q/bionic/libc/private/bionic_elf_tls.h
-@@ -199,6 +199,8 @@ struct TlsIndex {
-   size_t offset;
- };
- 
-+#ifdef DISABLED_FOR_HYBRIS_SUPPORT
-+
- #if defined(__i386__)
- #define TLS_GET_ADDR_CCONV __attribute__((regparm(1)))
- #define TLS_GET_ADDR ___tls_get_addr
-@@ -207,6 +209,13 @@ struct TlsIndex {
- #define TLS_GET_ADDR __tls_get_addr
- #endif
- 
-+#else
-+
-+#define TLS_GET_ADDR_CCONV
-+#define TLS_GET_ADDR android__tls_get_addr
-+
-+#endif
-+
- extern "C" void* TLS_GET_ADDR(const TlsIndex* ti) TLS_GET_ADDR_CCONV;
- 
- struct bionic_tcb;
