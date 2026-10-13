@@ -1,0 +1,101 @@
+From 7ee3e27e0617b9d5a37e5b7f8d1e93013150c621 Mon Sep 17 00:00:00 2001
+From: azkali <a.ffcc7@gmail.com>
+Date: Fri, 31 Jul 2026 16:06:53 +0700
+Subject: [PATCH] egl: rebind the display mapping when the native display
+ changes
+
+The Android EGL below only has a single display, so the ws state is
+keyed by that one handle and effectively bound to the first native
+display passed to eglGetDisplay. Any other native display in the same
+process gets the first one's state handed back: with the wayland ws its
+buffers are created through the old connection's android_wlegl, so
+attaching them kills the client with an "unknown object" protocol
+error, and once the old connection is closed (SDL reopens its wayland
+connection when reinitializing the video subsystem) the reinitialized
+proxies land on the freed connection and crash in libwayland-client.
+
+Remember which native display a mapping was created for. When
+eglGetDisplay is called with a different one and no display is
+initialized anymore, drop the stale mappings through the existing
+hybris_egl_display_release_mappings() so the new native display gets
+fresh ws state. If the previous native display is still initialized the
+new one cannot work, so return EGL_NO_DISPLAY instead of state that
+breaks later.
+---
+ hybris/egl/egl.c | 10 ++++++++++
+ hybris/egl/ws.c  | 12 ++++++++++++
+ hybris/egl/ws.h  |  2 ++
+ 3 files changed, 24 insertions(+)
+
+diff --git a/hybris/egl/egl.c b/hybris/egl/egl.c
+index 0051d37..e7f2778 100644
+--- a/hybris/egl/egl.c
++++ b/hybris/egl/egl.c
+@@ -260,12 +260,22 @@ EGLDisplay __eglHybrisGetPlatformDisplayCommon(EGLenum platform,
+ 	}
+ 
+ 	struct _EGLDisplay *dpy = hybris_egl_display_get_mapping(real_display);
++	if (dpy && dpy->native_display != (EGLNativeDisplayType)display_id) {
++		// The mapping belongs to a previous native display. Drop it so
++		// the new one gets fresh ws state, unless it is still in use.
++		if (!ws_releaseUnusedDisplays()) {
++			HYBRIS_WARN("eglGetDisplay: another native display is still initialized");
++			return EGL_NO_DISPLAY;
++		}
++		dpy = NULL;
++	}
+ 	if (!dpy) {
+ 		dpy = ws_GetDisplay(display_id);
+ 		if (!dpy) {
+ 			return EGL_NO_DISPLAY;
+ 		}
+ 		dpy->dpy = real_display;
++		dpy->native_display = (EGLNativeDisplayType)display_id;
+ 		_addMapping(dpy);
+ 	}
+ 
+diff --git a/hybris/egl/ws.c b/hybris/egl/ws.c
+index c1b61b3..e4c42b9 100644
+--- a/hybris/egl/ws.c
++++ b/hybris/egl/ws.c
+@@ -138,6 +138,18 @@ void ws_releaseDisplay(struct _EGLDisplay *dpy)
+ 	}
+ }
+ 
++EGLBoolean ws_releaseUnusedDisplays(void)
++{
++	EGLBoolean released = EGL_FALSE;
++	pthread_mutex_lock(&mutex);
++	if (ws_init_count == 0) {
++		hybris_egl_display_release_mappings();
++		released = EGL_TRUE;
++	}
++	pthread_mutex_unlock(&mutex);
++	return released;
++}
++
+ EGLNativeWindowType ws_CreateWindow(EGLNativeWindowType win, struct _EGLDisplay *display)
+ {
+ 	assert(ws != NULL);
+diff --git a/hybris/egl/ws.h b/hybris/egl/ws.h
+index 6bacc15..e867a25 100644
+--- a/hybris/egl/ws.h
++++ b/hybris/egl/ws.h
+@@ -32,6 +32,7 @@ extern struct ws_egl_interface hybris_egl_interface;
+ 
+ struct _EGLDisplay {
+ 	EGLDisplay dpy;
++	EGLNativeDisplayType native_display;
+ };
+ 
+ struct egl_image
+@@ -73,5 +74,6 @@ void ws_prepareSwap(EGLDisplay dpy, EGLNativeWindowType win, EGLint *damage_rect
+ void ws_finishSwap(EGLDisplay dpy, EGLNativeWindowType win);
+ void ws_setSwapInterval(EGLDisplay dpy, EGLNativeWindowType win, EGLint interval);
+ void ws_releaseDisplay(struct _EGLDisplay *dpy);
++EGLBoolean ws_releaseUnusedDisplays(void);
+ 
+ #endif
+-- 
+2.55.0
+
