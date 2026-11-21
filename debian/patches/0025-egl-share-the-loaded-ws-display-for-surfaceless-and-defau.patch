@@ -1,0 +1,166 @@
+From: Marius Gripsgard <marius@ubports.com>
+Date: Sat, 21 Nov 2026 01:10:00 +0100
+Subject: egl: share the loaded ws display for surfaceless and default requests
+
+Android EGL has a single display, and hybris only loads one ws per
+process. In a Wayland Qt app the "wayland" ws is loaded first; when
+ANGLE (QtWebEngine) then asks for EGL_PLATFORM_SURFACELESS_MESA or
+for EGL_DEFAULT_DISPLAY, the request either hit the default case
+(EGL_BAD_PARAMETER) or asked for the default "null" ws, which doesn't
+match the loaded one. Either way hybris returned EGL_NO_DISPLAY and
+glvnd fell through to Mesa, so Chromium ended up on swrast: no WebGL,
+software compositing, and slow rendering.
+
+Accept EGL_PLATFORM_SURFACELESS_MESA, and make it and EGL_NONE reuse
+the already loaded ws instead of failing; a surfaceless display has no
+native windows, so any ws will do. If the loaded ws's display isn't
+mapped anymore there is nothing to share, so keep failing in that case
+rather than handing display_id to a ws it doesn't belong to.
+
+On top of 0024: such requests share the existing mapping instead of
+being treated as a new native display. ANGLE passes EGL_DEFAULT_DISPLAY,
+which doesn't match the wl_display Qt's mapping was created for, and
+since Qt's display is still initialized the request was refused.
+
+For glvnd, advertise EGL_MESA_platform_surfaceless and always advertise
+EGL_EXT_platform_base. The latter used to be stripped along with the
+platform extensions because its name contains "_platform_", and Android
+EGL doesn't list it anyway. glvnd only exposes it when a vendor does,
+and without it ANGLE never asks for a platform display at all.
+---
+--- a/hybris/egl/egl.c
++++ b/hybris/egl/egl.c
+@@ -224,9 +224,33 @@
+ 	}
+ 
+ 	const char * hybris_ws;
++	const char * loaded_ws = ws_loaded_name();
++	// Set when we hand out the display of an already loaded ws instead of
++	// the one requested. Such display can only be shared, not created.
++	int reuse_loaded_ws = 0;
++
+ 	switch (platform) {
+ 		case EGL_NONE:
+ 			hybris_ws = _defaultEglPlatform();
++			// Android EGL has only one display, so a default display request
++			// must give the display of whatever ws is loaded already (e.g.
++			// ANGLE in QtWebEngine running inside a Wayland Qt app). Failing
++			// here makes glvnd fall back to another vendor such as Mesa.
++			if (loaded_ws && strcmp(loaded_ws, hybris_ws) != 0) {
++				hybris_ws = loaded_ws;
++				reuse_loaded_ws = 1;
++			}
++			break;
++
++		case EGL_PLATFORM_SURFACELESS_MESA:
++			// A surfaceless display has no native windows, so any ws will do.
++			// Share the loaded one, or passthrough to Android if none is.
++			if (loaded_ws) {
++				hybris_ws = loaded_ws;
++				reuse_loaded_ws = strcmp(loaded_ws, "null") != 0;
++			} else {
++				hybris_ws = "null";
++			}
+ 			break;
+ 
+ 		case EGL_PLATFORM_ANDROID_KHR:
+@@ -260,7 +284,13 @@
+ 	}
+ 
+ 	struct _EGLDisplay *dpy = hybris_egl_display_get_mapping(real_display);
+-	if (dpy && dpy->native_display != (EGLNativeDisplayType)display_id) {
++	// A default or surfaceless display request doesn't name a native display
++	// of its own; it shares the existing one (e.g. ANGLE inside a Wayland Qt
++	// app) instead of being treated as a new native display replacing it.
++	int shares_mapping = reuse_loaded_ws ||
++		(EGLNativeDisplayType)display_id == EGL_DEFAULT_DISPLAY;
++	if (dpy && !shares_mapping &&
++	    dpy->native_display != (EGLNativeDisplayType)display_id) {
+ 		// The mapping belongs to a previous native display. Drop it so
+ 		// the new one gets fresh ws state, unless it is still in use.
+ 		if (!ws_releaseUnusedDisplays()) {
+@@ -270,6 +300,13 @@
+ 		dpy = NULL;
+ 	}
+ 	if (!dpy) {
++		if (reuse_loaded_ws) {
++			// The ws was loaded for another native display that is not
++			// mapped anymore; display_id doesn't belong to this ws.
++			__eglHybrisSetError(EGL_BAD_PARAMETER);
++			return EGL_NO_DISPLAY;
++		}
++
+ 		dpy = ws_GetDisplay(display_id);
+ 		if (!dpy) {
+ 			return EGL_NO_DISPLAY;
+--- a/hybris/egl/glvnd/eglglvnd.cpp
++++ b/hybris/egl/glvnd/eglglvnd.cpp
+@@ -57,7 +57,9 @@
+         // end might be string::npos, but removing start from ::npos shouldn't
+         // cause any issue.
+         auto ext = clientExtsOrig.substr(start, end - start);
+-        if (ext.find("_platform_") == std::string::npos) {
++        // EGL_EXT_platform_base isn't a platform; it's added below.
++        if (ext != "EGL_EXT_platform_base" &&
++            ext.find("_platform_") == std::string::npos) {
+             if (clientExts.empty()) {
+                 clientExts = ext;
+             } else {
+@@ -70,6 +72,14 @@
+                          // If end is npos then this value won't be used anyway.
+     } while (end != std::string::npos);
+ 
++    // glvnd implements eglGetPlatformDisplayEXT() itself on top of our
++    // getPlatformDisplay hook, but only advertises EGL_EXT_platform_base if
++    // a vendor does. Android EGL doesn't, and without it clients like ANGLE
++    // never ask us for a platform display, so always advertise it.
++    if (!clientExts.empty())
++        clientExts += ' ';
++    clientExts += "EGL_EXT_platform_base";
++
+     return clientExts;
+ }
+ 
+@@ -98,6 +108,7 @@
+     if (name == __EGL_VENDOR_STRING_PLATFORM_EXTENSIONS) {
+         return
+             "EGL_KHR_platform_android"
++            " EGL_MESA_platform_surfaceless"
+ #ifdef WANT_WAYLAND
+             " EGL_EXT_platform_wayland EGL_KHR_platform_wayland"
+ #endif
+--- a/hybris/egl/ws.c
++++ b/hybris/egl/ws.c
+@@ -102,6 +102,22 @@
+ }
+ 
+ 
++/*
++ * Returns the name of the currently loaded ws, or NULL if none is loaded.
++ * The returned pointer stays valid until a different ws gets loaded.
++ */
++const char *ws_loaded_name(void)
++{
++	const char *name = NULL;
++
++	pthread_mutex_lock(&mutex);
++	if (ws != NULL)
++		name = ws_name;
++	pthread_mutex_unlock(&mutex);
++
++	return name;
++}
++
+ struct _EGLDisplay *ws_GetDisplay(EGLNativeDisplayType display)
+ {
+ 	assert(ws != NULL);
+--- a/hybris/egl/ws.h
++++ b/hybris/egl/ws.h
+@@ -61,6 +61,7 @@
+ };
+ 
+ EGLBoolean ws_init(const char * egl_platform);
++const char *ws_loaded_name(void);
+ void ws_eglInitialized(struct _EGLDisplay *dpy);
+ 
+ struct _EGLDisplay *ws_GetDisplay(EGLNativeDisplayType native);
