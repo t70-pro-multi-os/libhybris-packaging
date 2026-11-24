@@ -1,0 +1,114 @@
+From: Marius Gripsgard <marius@ubports.com>
+Date: Mon, 23 Nov 2026 12:00:00 +0100
+Subject: egl: share the loaded ws for surfaceless and default displays
+
+Only one ws can be loaded per process. Once an app has loaded one (e.g.
+"wayland" in a Wayland Qt app), a later eglGetDisplay(EGL_DEFAULT_DISPLAY)
+asks for the default ws and fails when it differs, and
+EGL_PLATFORM_SURFACELESS_MESA isn't accepted at all. With glvnd both
+then fall through to Mesa, so e.g. QtWebEngine ends up on swrast.
+
+Share the loaded ws in both cases; a surfaceless display has no native
+windows, so any ws will do. Such requests also share the existing
+mapping instead of taking 0024's rebind path, which would refuse them
+while the app's display is still initialized.
+
+For glvnd, also advertise EGL_MESA_platform_surfaceless, and always
+advertise EGL_EXT_platform_base: it was stripped along with the platform
+extensions, and Android EGL doesn't list it anyway. glvnd only exposes
+eglGetPlatformDisplayEXT() if a vendor does, so clients couldn't ask for
+a platform display at all.
+---
+--- a/hybris/egl/egl.c
++++ b/hybris/egl/egl.c
+@@ -224,9 +224,21 @@
+ 	}
+ 
+ 	const char * hybris_ws;
++	const char * loaded_ws = ws_loaded_name();
++	// Only one ws can be loaded; share it instead of failing.
++	int share_loaded = 0;
++
+ 	switch (platform) {
+ 		case EGL_NONE:
+-			hybris_ws = _defaultEglPlatform();
++			// eglGetDisplay()
++			share_loaded = loaded_ws && display_id == EGL_DEFAULT_DISPLAY;
++			hybris_ws = share_loaded ? loaded_ws : _defaultEglPlatform();
++			break;
++
++		case EGL_PLATFORM_SURFACELESS_MESA:
++			// No native windows, so any ws will do.
++			share_loaded = loaded_ws != NULL;
++			hybris_ws = share_loaded ? loaded_ws : "null";
+ 			break;
+ 
+ 		case EGL_PLATFORM_ANDROID_KHR:
+@@ -260,7 +272,8 @@
+ 	}
+ 
+ 	struct _EGLDisplay *dpy = hybris_egl_display_get_mapping(real_display);
+-	if (dpy && dpy->native_display != (EGLNativeDisplayType)display_id) {
++	if (dpy && !share_loaded &&
++	    dpy->native_display != (EGLNativeDisplayType)display_id) {
+ 		// The mapping belongs to a previous native display. Drop it so
+ 		// the new one gets fresh ws state, unless it is still in use.
+ 		if (!ws_releaseUnusedDisplays()) {
+--- a/hybris/egl/glvnd/eglglvnd.cpp
++++ b/hybris/egl/glvnd/eglglvnd.cpp
+@@ -57,7 +57,9 @@
+         // end might be string::npos, but removing start from ::npos shouldn't
+         // cause any issue.
+         auto ext = clientExtsOrig.substr(start, end - start);
+-        if (ext.find("_platform_") == std::string::npos) {
++        // EGL_EXT_platform_base isn't a platform; it's added below.
++        if (ext != "EGL_EXT_platform_base" &&
++            ext.find("_platform_") == std::string::npos) {
+             if (clientExts.empty()) {
+                 clientExts = ext;
+             } else {
+@@ -70,6 +72,12 @@
+                          // If end is npos then this value won't be used anyway.
+     } while (end != std::string::npos);
+ 
++    // glvnd implements eglGetPlatformDisplayEXT() on top of our
++    // getPlatformDisplay hook, but only advertises it if a vendor does.
++    if (!clientExts.empty())
++        clientExts += ' ';
++    clientExts += "EGL_EXT_platform_base";
++
+     return clientExts;
+ }
+ 
+@@ -98,6 +106,7 @@
+     if (name == __EGL_VENDOR_STRING_PLATFORM_EXTENSIONS) {
+         return
+             "EGL_KHR_platform_android"
++            " EGL_MESA_platform_surfaceless"
+ #ifdef WANT_WAYLAND
+             " EGL_EXT_platform_wayland EGL_KHR_platform_wayland"
+ #endif
+--- a/hybris/egl/ws.c
++++ b/hybris/egl/ws.c
+@@ -102,6 +102,11 @@
+ }
+ 
+ 
++const char *ws_loaded_name(void)
++{
++	return ws ? ws_name : NULL;
++}
++
+ struct _EGLDisplay *ws_GetDisplay(EGLNativeDisplayType display)
+ {
+ 	assert(ws != NULL);
+--- a/hybris/egl/ws.h
++++ b/hybris/egl/ws.h
+@@ -61,6 +61,7 @@
+ };
+ 
+ EGLBoolean ws_init(const char * egl_platform);
++const char *ws_loaded_name(void);
+ void ws_eglInitialized(struct _EGLDisplay *dpy);
+ 
+ struct _EGLDisplay *ws_GetDisplay(EGLNativeDisplayType native);
