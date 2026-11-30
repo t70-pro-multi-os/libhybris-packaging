@@ -19,3 +19,4 @@
 0023-linker-q-allocate-dynamic-TLS-from-glibc-not-the-bio.patch
 0024-egl-rebind-the-display-mapping-when-the-native-displ.patch
 0025-egl-share-the-loaded-ws-display-for-surfaceless-and-defau.patch
+0026-egl-acquire-the-native-buffer-of-client-allocated-wa.patch

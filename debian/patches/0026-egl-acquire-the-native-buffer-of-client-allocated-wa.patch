@@ -1,0 +1,88 @@
+Description: egl: acquire the native buffer of client-allocated android_wlegl buffers
+ eglHybrisAcquireNativeBufferWL returns only buffers libhybris allocated
+ server side. A nested compositor that passes its clients' buffers on to
+ the system compositor (Lomiri handing Waydroid surfaces to
+ lomiri-system-compositor as subsurfaces), and the system compositor that
+ would scan those out with HWC2, need the native buffer of buffers the
+ client allocated too, which the server imported when they were created.
+ .
+ Add eglHybrisAcquireImportedNativeBufferWL (extension
+ EGL_HYBRIS_WL_acquire_imported_native_buffer), which returns any
+ android_wlegl buffer's native buffer; the existing call keeps its
+ server-allocated-only rule. Typedefs for both in hybris_nativebufferext.h.
+Author: lexia lim <limlexia@gmail.com>
+Forwarded: no
+Last-Update: 2026-11-30
+--- a/hybris/egl/platforms/common/eglplatformcommon.cpp
++++ b/hybris/egl/platforms/common/eglplatformcommon.cpp
+@@ -129,6 +129,27 @@ extern "C" EGLBoolean eglplatformcommon_
+     return EGL_TRUE;
+ }
+ 
++// Added as part of EGL_HYBRIS_WL_acquire_imported_native_buffer: as
++// eglHybrisAcquireNativeBufferWL, and also for buffers the client allocated
++// and passed with android_wlegl.create_buffer, which this process imported.
++// For a compositor that passes such buffers on itself (a nested compositor
++// handing its clients' buffers to the system compositor) or scans them out
++// on hardware that takes them. Released with eglHybrisReleaseNativeBuffer.
++extern "C" EGLBoolean eglplatformcommon_eglHybrisAcquireImportedNativeBufferWL(EGLDisplay dpy, struct wl_resource *wlBuffer, EGLClientBuffer *buffer)
++{
++    if (!buffer)
++        return EGL_FALSE;
++    server_wlegl_buffer *buf = server_wlegl_buffer_from(wlBuffer);
++    if (!buf || !buf->buf || !buf->buf->handle) {
++        *buffer = 0;
++        return EGL_FALSE;
++    }
++    ANativeWindowBuffer* anwb = (ANativeWindowBuffer *) buf->buf;
++    anwb->common.incRef(&anwb->common);
++    *buffer = (EGLClientBuffer *) anwb;
++    return EGL_TRUE;
++}
++
+ #endif
+ 
+ // Added as part of EGL_HYBRIS_native_buffer2
+@@ -287,6 +308,11 @@ extern "C" __eglMustCastToProperFunction
+ 		return (__eglMustCastToProperFunctionPointerType) eglplatformcommon_eglHybrisAcquireNativeBufferWL;
+ 	}
+ 	else
++	if (strcmp(procname, "eglHybrisAcquireImportedNativeBufferWL") == 0)
++	{
++		return (__eglMustCastToProperFunctionPointerType) eglplatformcommon_eglHybrisAcquireImportedNativeBufferWL;
++	}
++	else
+ #endif
+ 	if (strcmp(procname, "eglHybrisCreateNativeBuffer") == 0)
+ 	{
+@@ -338,7 +364,7 @@ extern "C" const char *eglplatformcommon
+ 	{
+ 		static char eglextensionsbuf[2048];
+ 		snprintf(eglextensionsbuf, 2046, "%s %s", ret,
+-			"EGL_HYBRIS_native_buffer2 EGL_HYBRIS_WL_acquire_native_buffer EGL_WL_bind_wayland_display"
++			"EGL_HYBRIS_native_buffer2 EGL_HYBRIS_WL_acquire_native_buffer EGL_HYBRIS_WL_acquire_imported_native_buffer EGL_WL_bind_wayland_display"
+ 		);
+ 		ret = eglextensionsbuf;
+ 	}
+--- a/hybris/egl/platforms/common/hybris_nativebufferext.h
++++ b/hybris/egl/platforms/common/hybris_nativebufferext.h
+@@ -264,4 +264,19 @@ enum {
+     HYBRIS_PIXEL_FORMAT_YCbCr_422_I        = 0x14, // YUY2
+ };
+ 
++
++#ifndef EGL_HYBRIS_WL_acquire_native_buffer
++#define EGL_HYBRIS_WL_acquire_native_buffer 1
++struct wl_resource;
++/* The native buffer of a server-allocated android_wlegl buffer; released
++ * with eglHybrisReleaseNativeBuffer. */
++typedef EGLBoolean (EGLAPIENTRYP PFNEGLHYBRISACQUIRENATIVEBUFFERWLPROC)(EGLDisplay dpy, struct wl_resource *buffer, EGLClientBuffer *native);
++#endif
++
++#ifndef EGL_HYBRIS_WL_acquire_imported_native_buffer
++#define EGL_HYBRIS_WL_acquire_imported_native_buffer 1
++/* The same for any android_wlegl buffer, client-allocated ones included. */
++typedef EGLBoolean (EGLAPIENTRYP PFNEGLHYBRISACQUIREIMPORTEDNATIVEBUFFERWLPROC)(EGLDisplay dpy, struct wl_resource *buffer, EGLClientBuffer *native);
++#endif
++
+ #endif

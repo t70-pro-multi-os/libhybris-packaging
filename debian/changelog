@@ -1,3 +1,13 @@
+libhybris (0.1.0+git20260624+7079712-0ubports1+t70pro1) noble; urgency=medium
+
+  * d/patches/0026: eglHybrisAcquireImportedNativeBufferWL
+    (EGL_HYBRIS_WL_acquire_imported_native_buffer), the native buffer of any
+    android_wlegl buffer, client-allocated ones included, for a nested
+    compositor passing its clients' buffers on and a system compositor
+    scanning them out. The existing call is unchanged.
+
+ -- lexia lim <limlexia@gmail.com>  Mon, 30 Nov 2026 21:31:15 +0900
+
 libhybris (0.1.0+git20260624+7079712-0ubports1) noble; urgency=medium
 
   * New upstream git snapshot
